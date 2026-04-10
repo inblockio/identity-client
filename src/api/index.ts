@@ -1,0 +1,8 @@
+export { auth } from './auth'
+export { claims } from './claims'
+export { signing } from './signing'
+export { attestations } from './attestations'
+export { identityCards } from './identity-cards'
+export { discovery } from './discovery'
+export { setNonceGetter, setUnauthorizedHandler } from './client'
+export type * from './types'
