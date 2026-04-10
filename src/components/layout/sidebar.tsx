@@ -74,7 +74,7 @@ function NavItem({ to, icon, label, disabled, disabledReason, end }: NavItemProp
 }
 
 export function Sidebar() {
-  const { address, clearSession } = useAuth()
+  const { address, nonce, clearSession } = useAuth()
   const { theme, toggleTheme } = useTheme()
   const { clearClaims } = useClaims()
 
@@ -126,7 +126,7 @@ export function Sidebar() {
 
   const handleLogout = useCallback(async () => {
     try {
-      await authApi.logout()
+      if (nonce) await authApi.logout(nonce)
     } catch {
       // best-effort server logout — client state is cleared regardless
       if (import.meta.env.DEV) console.warn('[logout] server-side logout failed')

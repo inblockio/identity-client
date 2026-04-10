@@ -30,7 +30,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
       }
 
       try {
-        const session = await auth.getSession()
+        const session = await auth.getSession(nonce)
         // Server returns { address, nonce, expires_at, is_admin } — presence of address means valid
         if (!cancelled && session.address) {
           setSession(session.address, session.nonce, session.expires_at)

@@ -178,7 +178,7 @@ export function IdentityCardsPage() {
                     </p>
                   </div>
                   <span className="ml-auto text-xs text-gray-400 shrink-0 capitalize">
-                    {c.claim_type.replace(/_/g, ' ')}
+                    {(c.claim_type ?? '').replace(/_/g, ' ')}
                   </span>
                 </label>
               ))}
