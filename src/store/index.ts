@@ -1,14 +1,15 @@
 import { create } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 import { setNonceGetter, setUnauthorizedHandler } from '../api/client'
 import { createAuthSlice } from './auth-slice'
 import { createThemeSlice } from './theme-slice'
 import { createClaimsSlice } from './claims-slice'
 
-import type { AuthState, AuthActions } from './auth-slice'
-import type { ThemeState, ThemeActions } from './theme-slice'
-import type { ClaimsState, ClaimsActions } from './claims-slice'
+import type { AuthSlice } from './auth-slice'
+import type { ThemeSlice } from './theme-slice'
+import type { ClaimsSlice } from './claims-slice'
 
-export type StoreState = AuthState & AuthActions & ThemeState & ThemeActions & ClaimsState & ClaimsActions
+export type StoreState = AuthSlice & ThemeSlice & ClaimsSlice
 
 const useStore = create<StoreState>()((...a) => ({
   ...createAuthSlice(...a),
@@ -18,39 +19,50 @@ const useStore = create<StoreState>()((...a) => ({
 
 // Wire API client immediately after store creation
 setNonceGetter(() => useStore.getState().nonce)
-setUnauthorizedHandler(() => useStore.getState().clearSession())
+setUnauthorizedHandler(() => {
+  // On 401: clear auth and claims together, then AuthGuard will show re-auth prompt
+  useStore.getState().clearSession()
+  useStore.getState().clearClaims()
+})
 
-// Hydrate nonce from localStorage on startup
-const storedNonce = localStorage.getItem('aqua_identity_nonce')
+// Hydrate nonce from localStorage on startup.
+// isAuthenticated stays false — the AuthGuard will call GET /auth/session to verify.
+// isHydrated stays false until the AuthGuard completes its check (prevents login flash).
+const storedNonce = typeof window !== 'undefined'
+  ? localStorage.getItem('aqua_identity_nonce')
+  : null
+
 if (storedNonce) {
-  // We don't have address/expiresAt — just set nonce so getSession call works
-  // The AuthGuard will call GET /auth/session to verify and fill in the rest
-  useStore.setState({ nonce: storedNonce, isAuthenticated: false })
+  useStore.setState({ nonce: storedNonce })
 }
 
 export { useStore }
 
+// Shallow selectors prevent re-renders when unrelated slices change
 export const useAuth = () =>
-  useStore((s) => ({
+  useStore(useShallow((s) => ({
     address: s.address,
     nonce: s.nonce,
     isAuthenticated: s.isAuthenticated,
+    isHydrated: s.isHydrated,
     expiresAt: s.expiresAt,
     setSession: s.setSession,
     clearSession: s.clearSession,
-  }))
+    setHydrated: s.setHydrated,
+  })))
 
 export const useTheme = () =>
-  useStore((s) => ({
+  useStore(useShallow((s) => ({
     theme: s.theme,
     setTheme: s.setTheme,
     toggleTheme: s.toggleTheme,
-  }))
+  })))
 
 export const useClaims = () =>
-  useStore((s) => ({
+  useStore(useShallow((s) => ({
     claims: s.claims,
     lastFetched: s.lastFetched,
     setClaims: s.setClaims,
     invalidate: s.invalidate,
-  }))
+    clearClaims: s.clearClaims,
+  })))

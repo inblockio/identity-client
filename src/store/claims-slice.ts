@@ -9,6 +9,7 @@ export interface ClaimsState {
 export interface ClaimsActions {
   setClaims(claims: ClaimFile[]): void
   invalidate(): void
+  clearClaims(): void
 }
 
 export type ClaimsSlice = ClaimsState & ClaimsActions
@@ -23,5 +24,9 @@ export const createClaimsSlice: StateCreator<ClaimsSlice, [], [], ClaimsSlice> =
 
   invalidate() {
     set({ lastFetched: null })
+  },
+
+  clearClaims() {
+    set({ claims: [], lastFetched: null })
   },
 })

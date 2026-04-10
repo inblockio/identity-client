@@ -12,6 +12,7 @@ export interface ThemeActions {
 export type ThemeSlice = ThemeState & ThemeActions
 
 function applyThemeClass(theme: 'light' | 'dark'): void {
+  if (typeof document === 'undefined') return
   if (theme === 'dark') {
     document.documentElement.classList.add('dark')
   } else {
@@ -20,14 +21,16 @@ function applyThemeClass(theme: 'light' | 'dark'): void {
 }
 
 function resolveInitialTheme(): 'light' | 'dark' {
+  if (typeof window === 'undefined') return 'dark'
   const stored = localStorage.getItem('aqua_identity_theme')
   if (stored === 'light' || stored === 'dark') return stored
-
-  if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark'
-
+  // Respect system preference; default dark if no preference set (per design spec)
+  if (window.matchMedia?.('(prefers-color-scheme: light)').matches) return 'light'
   return 'dark'
 }
 
+// Apply theme class immediately at module load to prevent FOUC in the browser.
+// Guarded with typeof window to be safe in non-browser environments (tests, SSR).
 const initialTheme = resolveInitialTheme()
 applyThemeClass(initialTheme)
 
