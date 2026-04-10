@@ -160,7 +160,6 @@ export function IdentityCardsPage() {
                         ? 'bg-black dark:bg-white border-black dark:border-white'
                         : 'border-gray-300 dark:border-gray-700',
                     ].join(' ')}
-                    onClick={() => handleToggle(c.tip)}
                   >
                     {selected.has(c.tip) && <Check size={10} className="text-white dark:text-black" />}
                   </div>

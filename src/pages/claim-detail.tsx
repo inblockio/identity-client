@@ -232,6 +232,7 @@ export function ClaimDetailPage() {
   const [attestationList, setAttestationList] = useState<AttestationInfo[]>([])
   const [attestLoading, setAttestLoading] = useState(false)
   const [currentTip, setCurrentTip] = useState<string>(tip ?? '')
+  const [exportError, setExportError] = useState<string | null>(null)
 
   const fetchClaim = useCallback(async (t: string) => {
     setClaimLoading(true)
@@ -279,6 +280,7 @@ export function ClaimDetailPage() {
 
   const handleExport = async () => {
     if (!currentTip) return
+    setExportError(null)
     try {
       const res = await claimsApi.export(currentTip)
       const blob = await res.blob()
@@ -290,8 +292,8 @@ export function ClaimDetailPage() {
       a.download = filename
       a.click()
       URL.revokeObjectURL(url)
-    } catch {
-      // best-effort
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : 'Export failed')
     }
   }
 
@@ -358,6 +360,14 @@ export function ClaimDetailPage() {
             <Download size={14} />
             Export
           </button>
+        </div>
+      )}
+
+      {/* Export error */}
+      {exportError && (
+        <div className="flex items-center gap-2 p-3 rounded-lg bg-gray-100 dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300">
+          <AlertCircle size={14} className="shrink-0" />
+          {exportError}
         </div>
       )}
 
