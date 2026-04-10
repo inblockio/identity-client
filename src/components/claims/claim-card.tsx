@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { CheckCircle, Circle, Loader2, ExternalLink } from 'lucide-react'
+import { truncateTip } from '../../lib/format'
 
 export interface ClaimCardProps {
   title: string
@@ -9,11 +10,6 @@ export interface ClaimCardProps {
   displayLabel?: string
   href: string
   disabled?: boolean
-}
-
-function truncateTip(tip: string): string {
-  if (tip.length <= 16) return tip
-  return `${tip.slice(0, 8)}...${tip.slice(-4)}`
 }
 
 export function ClaimCard({ title, icon, status, tip, displayLabel, href, disabled }: ClaimCardProps) {

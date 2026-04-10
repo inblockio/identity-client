@@ -1,37 +1,14 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { Link } from 'react-router'
-import { Github, Copy, Check, AlertCircle, Loader2, CheckCircle, ExternalLink } from 'lucide-react'
+import { Github, AlertCircle, Loader2, CheckCircle, ExternalLink } from 'lucide-react'
 import { claims as claimsApi } from '../api'
 import { useClaims } from '../store'
 import { Button } from '../components/ui/button'
+import { truncateTip } from '../lib/format'
+import { CopyButton } from '../components/ui/copy-button'
 import type { ClaimFile } from '../api/types'
 
 type FlowStatus = 'idle' | 'pending' | 'approved' | 'creating' | 'done' | 'expired'
-
-function truncateTip(tip: string): string {
-  if (tip.length <= 16) return tip
-  return `${tip.slice(0, 8)}...${tip.slice(-4)}`
-}
-
-function CopyButton({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false)
-  const handleCopy = useCallback(() => {
-    navigator.clipboard.writeText(value).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    }).catch(() => {})
-  }, [value])
-
-  return (
-    <button
-      onClick={handleCopy}
-      title="Copy"
-      className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-    >
-      {copied ? <Check size={14} /> : <Copy size={14} />}
-    </button>
-  )
-}
 
 export function GitHubPage() {
   const { claims, lastFetched, setClaims, invalidate } = useClaims()
@@ -42,7 +19,6 @@ export function GitHubPage() {
   const [flowStatus, setFlowStatus] = useState<FlowStatus>('idle')
   const [userCode, setUserCode] = useState('')
   const [verificationUrl, setVerificationUrl] = useState('')
-  const [sessionId, setSessionId] = useState('')
   const [githubUsername, setGithubUsername] = useState<string | null>(null)
   const [successTip, setSuccessTip] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -114,7 +90,6 @@ export function GitHubPage() {
       const res = await claimsApi.github.init()
       setUserCode(res.user_code)
       setVerificationUrl(res.verification_url)
-      setSessionId(res.session_id)
       setFlowStatus('pending')
       startPolling(res.session_id)
     } catch (e) {
@@ -130,7 +105,6 @@ export function GitHubPage() {
     setFlowStatus('idle')
     setUserCode('')
     setVerificationUrl('')
-    setSessionId('')
     setGithubUsername(null)
     setError(null)
   }, [])
@@ -251,7 +225,7 @@ export function GitHubPage() {
         </div>
       )}
 
-      {!loadingClaims && flowStatus === 'expired' && (
+      {!loadingClaims && !existing && flowStatus === 'expired' && (
         <div className="space-y-4">
           <div className="flex items-start gap-2 p-3 rounded-lg bg-gray-100 dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300">
             <AlertCircle size={14} className="shrink-0 mt-0.5" />

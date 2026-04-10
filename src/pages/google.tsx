@@ -1,37 +1,14 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router'
-import { Chrome, Copy, Check, AlertCircle, Loader2, CheckCircle, ExternalLink } from 'lucide-react'
+import { Chrome, AlertCircle, Loader2, CheckCircle, ExternalLink } from 'lucide-react'
 import { claims as claimsApi } from '../api'
 import { useClaims } from '../store'
 import { Button } from '../components/ui/button'
+import { truncateTip } from '../lib/format'
+import { CopyButton } from '../components/ui/copy-button'
 import type { ClaimFile } from '../api/types'
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
-
-function truncateTip(tip: string): string {
-  if (tip.length <= 16) return tip
-  return `${tip.slice(0, 8)}...${tip.slice(-4)}`
-}
-
-function CopyButton({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false)
-  const handleCopy = useCallback(() => {
-    navigator.clipboard.writeText(value).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    }).catch(() => {})
-  }, [value])
-
-  return (
-    <button
-      onClick={handleCopy}
-      title="Copy"
-      className="ml-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-    >
-      {copied ? <Check size={12} /> : <Copy size={12} />}
-    </button>
-  )
-}
 
 export function GooglePage() {
   const { claims, lastFetched, setClaims, invalidate } = useClaims()

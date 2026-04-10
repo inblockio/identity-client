@@ -1,35 +1,12 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router'
-import { Link as LinkIcon, Copy, Check, AlertCircle, Loader2, CheckCircle, ExternalLink } from 'lucide-react'
+import { Link as LinkIcon, AlertCircle, Loader2, CheckCircle, ExternalLink } from 'lucide-react'
 import { claims as claimsApi } from '../api'
 import { useAuth, useClaims } from '../store'
 import { Button } from '../components/ui/button'
+import { truncateTip } from '../lib/format'
+import { CopyButton } from '../components/ui/copy-button'
 import type { ClaimFile } from '../api/types'
-
-function truncateTip(tip: string): string {
-  if (tip.length <= 16) return tip
-  return `${tip.slice(0, 8)}...${tip.slice(-4)}`
-}
-
-function CopyButton({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false)
-  const handleCopy = useCallback(() => {
-    navigator.clipboard.writeText(value).then(() => {
-      setCopied(true)
-      setTimeout(() => setCopied(false), 1500)
-    }).catch(() => {})
-  }, [value])
-
-  return (
-    <button
-      onClick={handleCopy}
-      title="Copy"
-      className="ml-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-    >
-      {copied ? <Check size={12} /> : <Copy size={12} />}
-    </button>
-  )
-}
 
 export function EnsPage() {
   const { address } = useAuth()
@@ -39,7 +16,7 @@ export function EnsPage() {
   const [existing, setExisting] = useState<ClaimFile | null>(null)
 
   const [ensName, setEnsName] = useState<string | null>(null)
-  const [resolving, setResolving] = useState(false)
+  const [resolving, setResolving] = useState(true)  // true until resolve completes or existing claim found
   const [resolveError, setResolveError] = useState<string | null>(null)
 
   const [creating, setCreating] = useState(false)
@@ -48,37 +25,50 @@ export function EnsPage() {
 
   // Load/use cached claims
   useEffect(() => {
+    let isMounted = true
     const STALE_MS = 30_000
     const loadAndResolve = async () => {
       let files = claims
       if (!lastFetched || Date.now() - lastFetched >= STALE_MS) {
+        if (!isMounted) return
         setLoadingClaims(true)
         try {
           const res = await claimsApi.list('claims')
+          if (!isMounted) return
           setClaims(res.files)
           files = res.files
         } catch {
           // ignore
         } finally {
-          setLoadingClaims(false)
+          if (isMounted) setLoadingClaims(false)
         }
       }
+      if (!isMounted) return
       const found = files.find((c) => c.claim_type === 'ens_claim') ?? null
       setExisting(found)
 
-      if (!found && address) {
-        setResolving(true)
+      if (found) {
+        setResolving(false)
+        return
+      }
+
+      if (address) {
         try {
           const res = await claimsApi.ens.resolve(address)
+          if (!isMounted) return
           setEnsName(res.found && res.ens_name ? res.ens_name : null)
         } catch {
+          if (!isMounted) return
           setResolveError('Could not check ENS for this address.')
         } finally {
-          setResolving(false)
+          if (isMounted) setResolving(false)
         }
+      } else {
+        setResolving(false)
       }
     }
     loadAndResolve()
+    return () => { isMounted = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCreate = useCallback(async () => {
