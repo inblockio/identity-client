@@ -14,6 +14,8 @@ import { IdentityCardDetailPage } from './pages/identity-card-detail'
 import { AttestationsPage } from './pages/attestations'
 import { SettingsPage } from './pages/settings'
 
+import './App.css'
+
 function App() {
   return (
     <BrowserRouter>
