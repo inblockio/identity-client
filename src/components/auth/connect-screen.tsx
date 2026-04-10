@@ -1,13 +1,3 @@
-// AppKit registers <appkit-button /> as a custom element when createAppKit() runs.
-// Declare it here so TypeScript accepts it as JSX.
-declare global {
-  namespace JSX {
-    interface IntrinsicElements {
-      'appkit-button': React.DetailedHTMLProps<React.HTMLAttributes<HTMLElement>, HTMLElement>
-    }
-  }
-}
-
 export function ConnectScreen() {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-black px-4">

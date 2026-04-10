@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { ReactNode } from 'react'
-import { useAppKitAccount } from '@reown/appkit/react'
+import { useAccount } from 'wagmi'
 import { auth } from '../../api'
 import { useAuth } from '../../store'
 import { ConnectScreen } from '../auth/connect-screen'
@@ -11,12 +11,14 @@ interface AuthGuardProps {
 }
 
 export function AuthGuard({ children }: AuthGuardProps) {
-  const { isConnected } = useAppKitAccount()
-  const { isHydrated, isAuthenticated, nonce, setSession, setHydrated } = useAuth()
+  // Use wagmi's useAccount as the single source of truth for wallet state
+  const { isConnected } = useAccount()
+  const { isHydrated, isAuthenticated, nonce, setSession, setHydrated, clearSession } = useAuth()
 
   // On mount, verify the stored session with the server.
-  // If valid: call setSession to populate address + expiresAt + mark hydrated.
-  // If invalid/missing: call setHydrated so the sign prompt can show (not a spinner loop).
+  // nonce is synchronously hydrated from localStorage before first render (store/index.ts),
+  // so reading it from the closure here is safe.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     let cancelled = false
 
@@ -46,8 +48,15 @@ export function AuthGuard({ children }: AuthGuardProps) {
     return () => {
       cancelled = true
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []) // intentionally run once on mount only
+    // Intentionally run once on mount only — nonce is read from the closure at mount time
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Clear session state when wallet disconnects (account switch or manual disconnect)
+  useEffect(() => {
+    if (!isConnected) {
+      clearSession()
+    }
+  }, [isConnected, clearSession])
 
   // 1. Not yet hydrated — show a full-page spinner
   if (!isHydrated) {
@@ -65,7 +74,9 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
   // 3. Wallet connected but session invalid/expired — show sign prompt
   if (!isAuthenticated) {
-    return <SignPrompt />
+    // If we had a stored nonce that failed verification, the session expired
+    const reason = nonce ? 'expired' : 'new'
+    return <SignPrompt reason={reason} />
   }
 
   // 4. Fully authenticated — render children

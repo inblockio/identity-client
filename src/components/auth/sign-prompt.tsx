@@ -3,7 +3,12 @@ import { useAccount, useSignMessage } from 'wagmi'
 import { auth } from '../../api'
 import { useAuth } from '../../store'
 
-function buildSiweMessage(address: string, nonce: string): string {
+interface SignPromptProps {
+  // 'new' = first time connecting, 'expired' = session timed out
+  reason?: 'new' | 'expired'
+}
+
+function buildSiweMessage(address: string, nonce: string, chainId: number): string {
   const domain = window.location.host
   const origin = window.location.origin
   const issuedAt = new Date().toISOString()
@@ -16,14 +21,14 @@ function buildSiweMessage(address: string, nonce: string): string {
     '',
     `URI: ${origin}`,
     'Version: 1',
-    'Chain ID: 1',
+    `Chain ID: ${chainId}`,
     `Nonce: ${nonce}`,
     `Issued At: ${issuedAt}`,
   ].join('\n')
 }
 
-export function SignPrompt() {
-  const { address } = useAccount()
+export function SignPrompt({ reason = 'new' }: SignPromptProps) {
+  const { address, chainId } = useAccount()
   const { setSession, setHydrated } = useAuth()
   const { signMessageAsync } = useSignMessage()
 
@@ -37,7 +42,7 @@ export function SignPrompt() {
 
     try {
       const { nonce } = await auth.getNonce()
-      const message = buildSiweMessage(address, nonce)
+      const message = buildSiweMessage(address, nonce, chainId ?? 1)
       const signature = await signMessageAsync({ message })
       const result = await auth.verify({ message, signature })
 
@@ -71,14 +76,16 @@ export function SignPrompt() {
     }
   }
 
+  const subtitle = reason === 'expired'
+    ? 'Your session has expired. Sign a message with your wallet to continue.'
+    : 'Sign a message with your wallet to verify your identity.'
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
       <div className="bg-gray-950 border border-gray-800 rounded-2xl shadow-2xl p-8 w-full max-w-sm mx-4 flex flex-col gap-6">
         <div className="flex flex-col gap-2">
           <h2 className="text-xl font-semibold text-white">Sign to continue</h2>
-          <p className="text-sm text-gray-400 leading-relaxed">
-            Your session has expired. Sign a message with your wallet to authenticate.
-          </p>
+          <p className="text-sm text-gray-400 leading-relaxed">{subtitle}</p>
         </div>
 
         {error && (
