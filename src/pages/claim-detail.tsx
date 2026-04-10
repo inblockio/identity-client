@@ -408,7 +408,7 @@ export function ClaimDetailPage() {
                     </span>
                     <CopyButton value={a.attester} size={12} />
                   </div>
-                  <span className="text-xs text-gray-400 shrink-0">{a.created_at ? new Date(a.created_at).toLocaleDateString() : ''}</span>
+                  <span className="text-xs text-gray-400 shrink-0">{a.created_at ? new Date(Number(a.created_at) * 1000).toLocaleDateString() : ''}</span>
                 </div>
                 {a.context && (
                   <p className="text-xs text-gray-500 dark:text-gray-400 pl-5">{a.context}</p>

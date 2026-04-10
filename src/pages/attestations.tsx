@@ -96,7 +96,7 @@ function ClaimAttestations({ claim }: ClaimAttestationsProps) {
                   </span>
                 </div>
                 <span className="text-xs text-gray-400 shrink-0">
-                  {a.created_at ? new Date(a.created_at).toLocaleDateString() : ''}
+                  {a.created_at ? new Date(Number(a.created_at) * 1000).toLocaleDateString() : ''}
                 </span>
               </div>
               {a.context && (
