@@ -7,11 +7,11 @@ import type {
 
 export const identityCards = {
   create: (body: CreateIdentityCardRequest) =>
-    request<IdentityCardResponse>('POST', '/api/identity-cards', body),
+    request<IdentityCardResponse>('POST', '/api/claims/identity-card', body),
   list: () =>
-    request<IdentityCardListResponse>('GET', '/api/identity-cards'),
+    request<IdentityCardListResponse>('GET', '/api/claims/identity-cards'),
   get: (tip: string) =>
-    request<IdentityCardResponse>('GET', `/api/identity-cards/${encodeURIComponent(tip)}`),
+    request<IdentityCardResponse>('GET', `/api/claims/identity-card/${encodeURIComponent(tip)}`),
   delete: (tip: string) =>
-    request<{ success: boolean }>('DELETE', `/api/identity-cards/${encodeURIComponent(tip)}`),
+    request<{ success: boolean }>('DELETE', `/api/claims/identity-card/${encodeURIComponent(tip)}`),
 }
