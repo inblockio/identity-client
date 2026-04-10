@@ -31,8 +31,9 @@ export function AuthGuard({ children }: AuthGuardProps) {
 
       try {
         const session = await auth.getSession()
-        if (!cancelled && session.success) {
-          setSession(session.address, nonce, session.expires_at)
+        // Server returns { address, nonce, expires_at, is_admin } — presence of address means valid
+        if (!cancelled && session.address) {
+          setSession(session.address, session.nonce, session.expires_at)
         } else if (!cancelled) {
           setHydrated()
         }

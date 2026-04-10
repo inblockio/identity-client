@@ -45,18 +45,8 @@ export function SignPrompt({ reason = 'new' }: SignPromptProps) {
       const message = buildSiweMessage(address, nonce, chainId ?? 1)
       const signature = await signMessageAsync({ message })
       const result = await auth.verify({ message, signature })
-
-      if (!result.success) {
-        throw new Error('Verification failed. Please try again.')
-      }
-
-      // Fetch the session to get the expires_at timestamp
-      const session = await auth.getSession()
-      if (session.success) {
-        setSession(session.address, nonce, session.expires_at)
-      } else {
-        throw new Error('Session could not be established.')
-      }
+      // Server returns { address, nonce, expires_at, is_admin } on success (no 'success' field)
+      setSession(result.address, result.nonce, result.expires_at)
     } catch (err: unknown) {
       if (err instanceof Error) {
         // User rejection from wallet — don't show a scary error

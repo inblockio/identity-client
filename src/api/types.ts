@@ -1,8 +1,8 @@
 // Auth
 export interface NonceResponse { nonce: string }
 export interface SiweVerifyRequest { message: string; signature: string }
-export interface SiweVerifyResponse { success: boolean; nonce: string; address: string }
-export interface SessionResponse { success: boolean; address: string; expires_at: string }
+export interface SiweVerifyResponse { address: string; nonce: string; expires_at: string; is_admin: boolean }
+export interface SessionResponse { address: string; nonce: string; expires_at: string; is_admin: boolean }
 export interface LogoutResponse { success: boolean }
 
 // DNS
