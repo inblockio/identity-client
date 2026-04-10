@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { NavLink, useLocation } from 'react-router'
+import { NavLink } from 'react-router'
 import {
   LayoutDashboard,
   Globe,
@@ -37,16 +37,15 @@ interface NavItemProps {
   label: string
   disabled?: boolean
   disabledReason?: string
+  end?: boolean
 }
 
-function NavItem({ to, icon, label, disabled, disabledReason }: NavItemProps) {
-  const location = useLocation()
-  const isActive = location.pathname === to || location.pathname.startsWith(to + '/')
-
+function NavItem({ to, icon, label, disabled, disabledReason, end }: NavItemProps) {
   if (disabled) {
     return (
       <span
         title={disabledReason ?? 'Not available'}
+        aria-disabled="true"
         className="flex items-center gap-3 px-3 py-2 rounded-md text-sm cursor-not-allowed text-gray-300 dark:text-gray-600 select-none"
       >
         <span className="w-4 h-4 shrink-0">{icon}</span>
@@ -58,12 +57,15 @@ function NavItem({ to, icon, label, disabled, disabledReason }: NavItemProps) {
   return (
     <NavLink
       to={to}
-      className={[
-        'flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors',
-        isActive
-          ? 'bg-gray-100 dark:bg-gray-900 text-black dark:text-white font-medium'
-          : 'text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-950',
-      ].join(' ')}
+      end={end}
+      className={({ isActive }) =>
+        [
+          'flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors',
+          isActive
+            ? 'bg-gray-100 dark:bg-gray-900 text-black dark:text-white font-medium'
+            : 'text-gray-500 dark:text-gray-400 hover:text-black dark:hover:text-white hover:bg-gray-50 dark:hover:bg-gray-950',
+        ].join(' ')
+      }
     >
       <span className="w-4 h-4 shrink-0">{icon}</span>
       <span className="truncate">{label}</span>
@@ -89,26 +91,21 @@ export function Sidebar() {
     let cancelled = false
 
     async function fetchStatuses() {
-      try {
-        const [twilioRes, githubRes, googleRes] = await Promise.allSettled([
-          claimsApi.twilio.status(),
-          claimsApi.github.status(),
-          claimsApi.google.status(),
-        ])
+      // Promise.allSettled never rejects — individual failures surface as rejected entries
+      const [twilioRes, githubRes, googleRes] = await Promise.allSettled([
+        claimsApi.twilio.status(),
+        claimsApi.github.status(),
+        claimsApi.google.status(),
+      ])
 
-        if (cancelled) return
+      if (cancelled) return
 
-        setProviderStatus({
-          twilio: twilioRes.status === 'fulfilled' && twilioRes.value.enabled,
-          github: githubRes.status === 'fulfilled' && githubRes.value.enabled,
-          google: googleRes.status === 'fulfilled' && googleRes.value.enabled,
-          loading: false,
-        })
-      } catch {
-        if (!cancelled) {
-          setProviderStatus((prev) => ({ ...prev, loading: false }))
-        }
-      }
+      setProviderStatus({
+        twilio: twilioRes.status === 'fulfilled' && twilioRes.value.enabled,
+        github: githubRes.status === 'fulfilled' && githubRes.value.enabled,
+        google: googleRes.status === 'fulfilled' && googleRes.value.enabled,
+        loading: false,
+      })
     }
 
     fetchStatuses()
@@ -122,6 +119,8 @@ export function Sidebar() {
     navigator.clipboard.writeText(address).then(() => {
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
+    }).catch(() => {
+      // Copy failed (e.g. non-HTTPS context) — silently ignore, no feedback needed
     })
   }, [address])
 
@@ -129,7 +128,8 @@ export function Sidebar() {
     try {
       await authApi.logout()
     } catch {
-      // best-effort
+      // best-effort server logout — client state is cleared regardless
+      if (import.meta.env.DEV) console.warn('[logout] server-side logout failed')
     }
     clearSession()
     clearClaims()
@@ -148,7 +148,7 @@ export function Sidebar() {
 
       {/* Navigation */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-        <NavItem to="/dashboard" icon={<LayoutDashboard size={16} />} label="Dashboard" />
+        <NavItem to="/dashboard" icon={<LayoutDashboard size={16} />} label="Dashboard" end />
 
         {/* Claims section */}
         <div className="pt-4 pb-1 px-3">
