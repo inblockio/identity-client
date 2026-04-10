@@ -297,10 +297,32 @@ export function ClaimDetailPage() {
     }
   }
 
+  // Derive claim type from the raw Aqua tree JSON.
+  // The exported tree has { revisions: { hash: { payloads: {...}, ... } }, file_index: {} }.
+  // Typed revisions contain a `payloads` field; we inspect known fields to name the type.
   const claimType = claimData
-    ? (Object.values(claimData as Record<string, { claim_type?: string }>)
-        .find((v) => v && typeof v === 'object' && 'claim_type' in v) as { claim_type?: string } | undefined)
-        ?.claim_type ?? 'unknown'
+    ? (() => {
+        const revisions = (claimData as Record<string, unknown>).revisions
+        if (!revisions || typeof revisions !== 'object') return 'unknown'
+        for (const rev of Object.values(revisions as Record<string, unknown>)) {
+          if (!rev || typeof rev !== 'object') continue
+          const p = (rev as Record<string, unknown>).payloads
+          if (!p || typeof p !== 'object') continue
+          const pay = p as Record<string, unknown>
+          if (pay.phone_number) return 'phone_claim'
+          if (pay.domain_name) return 'dns_claim'
+          if (pay.provider === 'ens') return 'ens_claim'
+          if (pay.provider === 'github') return 'github_claim'
+          if (pay.provider === 'google') return 'google_claim'
+          if (pay.provider === 'dns') return 'dns_claim'
+          if (pay.provider) return 'platform_identity_claim'
+          if (pay.email) return 'email_claim'
+          const meta = pay.metadata as Record<string, unknown> | undefined
+          if (meta?.card_type === 'identity_card') return 'identity_card'
+          if (pay.given_name || pay.family_name) return 'name_claim'
+        }
+        return 'unknown'
+      })()
     : null
 
   if (!tip) {
