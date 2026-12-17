@@ -86,7 +86,6 @@ pnpm preview        # preview the production build
 pnpm lint           # run ESLint
 ```
 
-(npm also works — a `package-lock.json` is present.)
 
 You will need a running Aqua identity server reachable at `VITE_IDENTITY_SERVER_URL` for the app to function.
 
